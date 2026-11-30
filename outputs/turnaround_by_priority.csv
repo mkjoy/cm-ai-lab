@@ -1,0 +1,4 @@
+priority,target_days,closed_rfis,avg_days,median_days,answered_late,pct_late
+High,3,61,5.4,5.0,46,75.4
+Medium,7,120,9.0,7.0,56,46.7
+Low,10,40,11.1,9.5,16,40.0

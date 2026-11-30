@@ -2,8 +2,8 @@
 rfi_analysis.py
 
 Answers three questions about the RFI log (rfi_log.csv):
-  1. How many days do RFIs take to get answered, by discipline and by
-     who they are assigned to?
+  1. How many days do RFIs take to get answered, by discipline, by
+     who they are assigned to, and by priority?
   2. Which open RFIs are past due as of the data export date?
   3. How many RFIs were submitted each month?
 
@@ -20,9 +20,11 @@ Decisions used (agreed before writing this script):
 Outputs (all saved to outputs/):
   - turnaround_by_discipline.csv
   - turnaround_by_assigned_to.csv
+  - turnaround_by_priority.csv
   - open_rfis_past_due.csv
   - rfis_submitted_by_month.csv
   - avg_days_by_discipline.png
+  - avg_days_by_priority.png
 
 Run it with:  python rfi_analysis.py
 The original rfi_log.csv is only read, never changed.
@@ -140,6 +142,70 @@ fig.text(0.01, 0.01, f"Canyon View MOB RFI log, data as of {AS_OF:%b %d, %Y}. Vo
          fontsize=8, color=TEXT_SOFT)
 fig.tight_layout(rect=(0, 0.03, 1, 1))
 fig.savefig(OUTPUT_DIR / "avg_days_by_discipline.png", facecolor="white")
+plt.close(fig)
+
+# ---------------------------------------------------------------------------
+# Question 1b: Are High priority RFIs really answered faster?
+# ---------------------------------------------------------------------------
+# Project rule (README.md): High = answer due in 3 days, Medium = 7, Low = 10.
+# Same rules as above: calendar days, Closed RFIs only, Void left out.
+PRIORITY_ORDER = ["High", "Medium", "Low"]
+TARGET_DAYS = {"High": 3, "Medium": 7, "Low": 10}
+
+# "Answered late" = answer came back AFTER the date it was required.
+closed["answered_late"] = closed["date_answered"] > closed["date_required"]
+
+by_priority = closed.groupby("priority").agg(
+    closed_rfis=("days_to_answer", "count"),
+    avg_days=("days_to_answer", "mean"),
+    median_days=("days_to_answer", "median"),
+    answered_late=("answered_late", "sum"),  # sum of True/False = how many True
+)
+by_priority = by_priority.reindex(PRIORITY_ORDER)  # put rows in High, Medium, Low order
+by_priority.insert(0, "target_days", [TARGET_DAYS[p] for p in by_priority.index])
+by_priority["pct_late"] = by_priority["answered_late"] / by_priority["closed_rfis"] * 100
+by_priority = by_priority.round(1)
+by_priority.to_csv(OUTPUT_DIR / "turnaround_by_priority.csv")
+
+print("\nBy priority (target = days allowed by project rules):")
+print(by_priority.to_string())
+
+# --- Chart: average days to answer by priority, with the target marked ----
+fig, ax = plt.subplots(figsize=(7, 4.2), dpi=200)
+x = range(len(by_priority))
+bars = ax.bar(x, by_priority["avg_days"], color=BAR_COLOR, width=0.55)
+
+# A short dark-gray line across each bar shows that priority's target
+for i, p in enumerate(by_priority.index):
+    ax.hlines(TARGET_DAYS[p], i - 0.36, i + 0.36, colors="#444444", linewidth=2, linestyles="--")
+    ax.text(i + 0.38, TARGET_DAYS[p], f"target {TARGET_DAYS[p]}",
+            va="center", fontsize=8, color=TEXT_SOFT)
+
+# Label each bar with its average and how many RFIs it is based on
+for bar, avg, n in zip(bars, by_priority["avg_days"], by_priority["closed_rfis"]):
+    ax.text(bar.get_x() + bar.get_width() / 2, bar.get_height() + 0.3,
+            f"{avg:.1f} days\n(n={n})", ha="center", va="bottom", fontsize=9, color=TEXT_MAIN)
+
+ax.set_xticks(list(x))
+ax.set_xticklabels(by_priority.index)
+ax.set_title("Average days to answer an RFI, by priority",
+             loc="left", fontsize=13, color=TEXT_MAIN, pad=12)
+ax.set_ylabel("Calendar days (Closed RFIs only)", fontsize=9, color=TEXT_SOFT)
+ax.set_ylim(0, by_priority["avg_days"].max() * 1.3)  # room for the labels
+
+# Keep the chart quiet: light horizontal grid, no box around the plot
+ax.grid(axis="y", color="#e5e5e5", linewidth=0.8)
+ax.set_axisbelow(True)
+for side in ["top", "right", "left"]:
+    ax.spines[side].set_visible(False)
+ax.spines["bottom"].set_color("#cccccc")
+ax.tick_params(colors=TEXT_SOFT, labelsize=9, length=0)
+ax.tick_params(axis="x", labelcolor=TEXT_MAIN, labelsize=10)
+
+fig.text(0.01, 0.01, f"Dashed line = days allowed for that priority. "
+         f"Data as of {AS_OF:%b %d, %Y}. Void RFIs excluded.", fontsize=8, color=TEXT_SOFT)
+fig.tight_layout(rect=(0, 0.04, 1, 1))
+fig.savefig(OUTPUT_DIR / "avg_days_by_priority.png", facecolor="white")
 plt.close(fig)
 
 # ---------------------------------------------------------------------------

@@ -56,8 +56,27 @@ The full list is in `outputs/open_rfis_past_due.csv`.
 
 The project averaged about **20 RFIs a month**. Volume rose from spring into a **peak of 32 in May 2026**, then settled at 18–25 a month.
 
+### 4. Are High priority RFIs really answered faster?
+
+The project allows 3 days to answer a High priority RFI, 7 for Medium and 10 for Low. These figures use the same rules as above: calendar days, Closed RFIs only, Void left out.
+
+| Priority | Days allowed | Closed RFIs | Avg days to answer | Answered after date_required |
+|---|---|---|---|---|
+| High | 3 | 61 | 5.4 | 46 (75%) |
+| Medium | 7 | 120 | 9.0 | 56 (47%) |
+| Low | 10 | 40 | 11.1 | 16 (40%) |
+
+![Average days to answer by priority](outputs/avg_days_by_priority.png)
+
+- **Yes, High priority RFIs are answered faster:** about 5 days, against 9 for Medium and 11 for Low. The design team is responding to the priority label.
+- **But High priority RFIs miss their deadline most often.** 3 of every 4 came back late, and even the median High answer took 5 days, so a typical High RFI ran 2 days over. Medium and Low RFIs were late less often, and less late on average (2.0 and 1.1 days past target, against 2.4 for High).
+- **The 3-day target is not being met in practice.** Either the design team needs to commit more effort to High RFIs, or the project should confirm that 3 days is realistic and that "High" is kept for truly urgent questions.
+
+The table is saved as `outputs/turnaround_by_priority.csv`.
+
 ## Suggested next steps
 
 1. Escalate the 12 past-due MEP RFIs with the MEP Engineer, oldest first.
 2. Check whether RFI-124 can be closed by referring to the answers already given on RFI-104, 110 and 118.
 3. Ask the subcontractors to confirm cost and schedule impact on the past-due RFIs marked TBD.
+4. Raise the High priority result (75% late) with the design team, and agree on either a realistic turnaround or stricter use of the High label.
